@@ -1,9 +1,9 @@
-name: 自动更新 Jasna-LTX 数据（定时同步）
+name: 自动更新 Jasna-LTX 数据（每 15 分钟检查）
 
 on:
   schedule:
-    # 每分钟检查一次用于验证仓库脱离 fork 后的定时调度；验证后改为合理间隔。
-    - cron: '* * * * *'
+    # 每 15 分钟检查一次，降低 GitHub 定时调度延迟或偶发丢事件的影响。
+    - cron: '*/15 * * * *'
   workflow_dispatch: {}
 
 permissions:
