@@ -1,6 +1,6 @@
-// POST /api/sync  -> 触发 GitHub Actions 更新工作流
-const REPO = 'DowenAI/jasna-ltx-site';
-const WF = 'sync.yml';
+// POST /api/sync -> 触发本站自己的 GitHub Actions 更新工作流
+const REPO = 'pcshmily/my-ltx-site';
+const WF = 'auto-sync.yml';
 
 export async function onRequestPost({ env }) {
   const token = env.GITHUB_TOKEN;
@@ -15,17 +15,17 @@ export async function onRequestPost({ env }) {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/vnd.github+json',
-          'User-Agent': 'jasna-ltx-site',
+          'User-Agent': 'pcshmily-ltx-site',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ ref: 'main' }),
       }
     );
-    if (r.status === 204) return json({ ok: true, msg: '更新已触发' });
+    if (r.status === 204) return json({ ok: true, msg: '更新已触发，请稍等约 1 分钟' });
     const txt = await r.text();
-    return json({ ok: false, error: `GitHub ${r.status}: ${txt.slice(0, 120)}` }, 502);
+    return json({ ok: false, error: `GitHub ${r.status}: ${txt.slice(0, 160)}` }, 502);
   } catch (e) {
-    return json({ ok: false, error: String(e).slice(0, 120) }, 500);
+    return json({ ok: false, error: String(e).slice(0, 160) }, 500);
   }
 }
 
