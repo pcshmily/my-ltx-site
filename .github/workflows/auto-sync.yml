@@ -1,9 +1,6 @@
-name: 自动更新 Jasna-LTX 数据（每 15 分钟检查）
+name: 手动更新 Jasna-LTX 数据
 
 on:
-  schedule:
-    # 每 15 分钟检查一次，降低 GitHub 定时调度延迟或偶发丢事件的影响。
-    - cron: '*/15 * * * *'
   workflow_dispatch: {}
 
 permissions:
@@ -50,7 +47,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: 自动更新作品数据 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "chore: 手动更新作品数据 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           for i in 1 2 3 4 5; do
             if git push; then
               echo "推送成功"
