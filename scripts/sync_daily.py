@@ -273,10 +273,15 @@ def apply_row(item: dict, row: dict, *, is_new: bool, stats: Counter) -> None:
                 continue
         item[key] = value
 
+    # Covers and screenshots are curated locally.  Upstream may use a smaller
+    # mirror or lack the cover entirely; only fill an empty field, never
+    # replace an existing image URL (or the hourly job would churn covers).
     for key in ("cover", "shot", "url"):
         value = safe_url(row.get(key))
-        if value:
+        if value and not item.get(key):
             item[key] = value
+            if key == "cover":
+                stats["filled_missing_covers"] += 1
 
     actors_raw = (row.get("actors") or "").strip()
     if actors_raw:
@@ -289,17 +294,28 @@ def apply_row(item: dict, row: dict, *, is_new: bool, stats: Counter) -> None:
     if len(good_links) != len(raw_links):
         stats["invalid_links"] += len(raw_links) - len(good_links)
     if good_links:
-        if not is_new and not item.get("links"):
+        existing_links = clean_links(item.get("links"))
+        if not is_new and not existing_links:
             stats["filled_missing_links"] += 1
-        item["links"] = good_links
-        item["link"] = good_links[0]
-        item["linkType"] = link_type(good_links[0])
-        item["size"] = ed2k_size(good_links[0])
+        # Upstream is one source, not an authority to delete locally verified
+        # resources.  Keep every old link and append new upstream links.
+        merged_links = list(existing_links)
+        for link in good_links:
+            if link not in merged_links:
+                merged_links.append(link)
+                if not is_new:
+                    stats["added_links"] += 1
+        primary = item.get("link")
+        if not valid_link(primary) or primary not in merged_links:
+            primary = merged_links[0]
+        item["links"] = merged_links
+        item["link"] = primary
+        item["linkType"] = link_type(primary)
+        item["size"] = ed2k_size(primary)
         item["pending"] = False
         item["linkPending"] = False
         item["missing"] = False
         item["waiting"] = False
-        item["pending_links"] = []
 
     score = parse_float(row.get("score"))
     if score is not None:
@@ -448,6 +464,8 @@ def main() -> int:
         "new_items": len(new_codes),
         "updated_items": len(changed_codes),
         "filled_missing_links": stats["filled_missing_links"],
+        "filled_missing_covers": stats["filled_missing_covers"],
+        "added_links": stats["added_links"],
         "total": len(final_items),
         "with_links": sum(bool(m.get("links")) for m in final_items),
         "without_links": sum(not m.get("links") for m in final_items),
