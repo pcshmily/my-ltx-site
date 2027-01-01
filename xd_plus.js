@@ -438,7 +438,7 @@
       // 面板内部不接管
       if (card.closest('#xdp-mask') || card.closest('#xdp-detail')) return;
       // 按钮/链接/操作区不接管
-      if (t.closest('button, a, input, select, textarea, .actions')) return;
+      if (!t.closest('.title-btn') && t.closest('button, a, input, select, textarea, .actions')) return;
       var code = card.getAttribute('data-code');
       if (!code) return;
       e.preventDefault();
