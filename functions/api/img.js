@@ -5,11 +5,16 @@ const ALLOW = [
   'cf.javfree.me', 'javfree.me', 'pics.dmm.co.jp',
   'www.javbus.com',
   'pbs.twimg.com', 'video.twimg.com', 'abs.twimg.com',
+  'img.javstore.net', 'img2.javstore.net',
 ];
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
   '(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
+
+function hostAllowed(host) {
+  return ALLOW.includes(host) || host.endsWith('.pixhost.to');
+}
 
 function refererFor(url) {
   try {
@@ -41,7 +46,7 @@ export async function onRequestGet({ request }) {
   } catch (_) {
     return new Response('bad url', { status: 400 });
   }
-  if (!ALLOW.includes(host)) return new Response('host not allowed', { status: 403 });
+  if (!hostAllowed(host)) return new Response('host not allowed', { status: 403 });
 
   const w = url.searchParams.get('w');
   const h = url.searchParams.get('h');
@@ -49,7 +54,9 @@ export async function onRequestGet({ request }) {
 
   // JavBus covers need a JavBus Referer and are blocked by wsrv.nl's policy,
   // so fetch them directly from this origin's cache instead of via the CDN.
-  if (w && host !== 'www.javbus.com') {
+  // wsrv.nl rejects pixhost/javstore URLs, so only use it where it works.
+  if (w && host !== 'www.javbus.com' && !host.endsWith('.pixhost.to') &&
+      host !== 'img.javstore.net' && host !== 'img2.javstore.net') {
     const q = new URLSearchParams({ w, output: 'webp', q: '80', url: target });
     if (h) {
       q.set('h', h);
